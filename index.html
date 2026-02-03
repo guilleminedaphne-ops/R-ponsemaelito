@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daphné → Maël 💘</title>
+  <style>
+    :root{
+      --bg1:#ffdde1; --bg2:#ee9ca7; --card:rgba(255,255,255,.9);
+      --pink:#ff3b6b; --shadow:0 18px 60px rgba(0,0,0,.18);
+    }
+    body{
+      margin:0; min-height:100vh; display:grid; place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, var(--bg1), var(--bg2));
+      overflow:hidden;
+    }
+    .card{
+      width:min(620px, 92vw);
+      background: var(--card);
+      border-radius: 24px;
+      padding: 26px 22px;
+      text-align:center;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    h1{ margin: 0 0 10px; font-size: clamp(26px, 4vw, 38px); }
+    p{ margin: 8px 0; font-size: 18px; }
+    .countdown{
+      margin: 16px auto 6px;
+      display:flex; justify-content:center; gap:10px; flex-wrap:wrap;
+    }
+    .tile{
+      min-width: 110px;
+      background: rgba(255,255,255,.75);
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.10);
+    }
+    .num{ font-size: 28px; font-weight: 900; line-height: 1; }
+    .lab{ font-size: 12px; opacity: .7; margin-top: 6px; letter-spacing:.4px; text-transform: uppercase; }
+    .hint{
+      font-size: 13px; opacity:.75; margin-top: 6px;
+    }
+    .buttons{
+      display:flex; gap:12px; justify-content:center; flex-wrap:wrap;
+      margin-top: 18px;
+    }
+    button{
+      border:0; cursor:pointer;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(0,0,0,.15);
+      transition: transform .08s ease, opacity .2s ease, box-shadow .15s ease;
+    }
+    button:active{ transform: translateY(2px) scale(.99); box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+    #yes{ background: var(--pink); color: white; }
+    #no{ background: #fff; color:#222; border: 2px solid rgba(0,0,0,.06); }
+    .result{
+      display:none;
+      margin-top: 18px;
+      background: rgba(255,255,255,.75);
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 18px;
+      padding: 14px 14px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.10);
+      font-size: 18px;
+      line-height: 1.35;
+    }
+    .badge{
+      display:inline-block;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,59,107,.12);
+      border: 1px solid rgba(255,59,107,.25);
+      font-weight: 800;
+    }
+
+    /* hearts */
+    .hearts{ position:absolute; inset:0; pointer-events:none; }
+    .heart{
+      position:absolute;
+      font-size: 20px;
+      animation: floatUp 4.2s linear forwards;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,.12));
+    }
+    @keyframes floatUp{
+      from{ transform: translateY(30px) scale(0.9); opacity: 0; }
+      12%{ opacity: 1; }
+      to{ transform: translateY(-110vh) scale(1.2); opacity: 0; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="hearts" id="hearts"></div>
+
+  <main class="card" aria-live="polite">
+    <h1>Maël 💘</h1>
+    <p>Tu m’as demandé d’être ta Valentine…</p>
+
+    <div class="countdown" id="countdown">
+      <div class="tile"><div class="num" id="d">–</div><div class="lab">jours</div></div>
+      <div class="tile"><div class="num" id="h">–</div><div class="lab">heures</div></div>
+      <div class="tile"><div class="num" id="m">–</div><div class="lab">minutes</div></div>
+      <div class="tile"><div class="num" id="s">–</div><div class="lab">secondes</div></div>
+    </div>
+    <div class="hint" id="targetHint"></div>
+
+    <div class="buttons">
+      <button id="yes">Oui 💖</button>
+      <button id="no">Non 😅</button>
+    </div>
+
+    <div class="result" id="result"></div>
+  </main>
+
+  <script>
+    // ✅ MODIFIE ICI si tu veux une autre date/heure (format : YYYY-MM-DDTHH:MM:SS)
+    // Heure de Paris, mais interprétée par le navigateur (si vous êtes en France → parfait).
+    const TARGET_ISO_LOCAL = "2026-02-14T20:00:00";
+
+    const elD = document.getElementById("d");
+    const elH = document.getElementById("h");
+    const elM = document.getElementById("m");
+    const elS = document.getElementById("s");
+    const targetHint = document.getElementById("targetHint");
+
+    const yes = document.getElementById("yes");
+    const no = document.getElementById("no");
+    const result = document.getElementById("result");
+    const heartsLayer = document.getElementById("hearts");
+
+    function pad2(n){ return String(n).padStart(2,"0"); }
+
+    function formatTarget(localISO){
+      // affichage joli (sans dépendre d'une lib)
+      const t = new Date(localISO);
+      const opts = { weekday:"long", year:"numeric", month:"long", day:"numeric", hour:"2-digit", minute:"2-digit" };
+      return t.toLocaleString("fr-FR", opts);
+    }
+
+    const targetDate = new Date(TARGET_ISO_LOCAL);
+    targetHint.textContent = "Compteur jusqu’au : " + formatTarget(TARGET_ISO_LOCAL);
+
+    function tick(){
+      const now = new Date();
+      let diff = targetDate - now;
+
+      if (diff <= 0){
+        elD.textContent = "0";
+        elH.textContent = "00";
+        elM.textContent = "00";
+        elS.textContent = "00";
+        targetHint.textContent = "C’est l’heure 😭💘";
+        return;
+      }
+
+      const sec = Math.floor(diff / 1000);
+      const days = Math.floor(sec / (3600*24));
+      const hours = Math.floor((sec % (3600*24)) / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      const secs = sec % 60;
+
+      elD.textContent = days;
+      elH.textContent = pad2(hours);
+      elM.textContent = pad2(mins);
+      elS.textContent = pad2(secs);
+    }
+    tick();
+    setInterval(tick, 250);
+
+    function popHearts(amount = 18) {
+      const emojis = ["💖","💘","💗","💓","💕","❤️"];
+      for (let i = 0; i < amount; i++) {
+        const s = document.createElement('span');
+        s.className = 'heart';
+        s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        s.style.left = Math.random() * 100 + 'vw';
+        s.style.bottom = (-10 - Math.random() * 20) + 'px';
+        s.style.fontSize = (16 + Math.random() * 22) + 'px';
+        s.style.animationDuration = (3.2 + Math.random() * 2.0) + 's';
+        heartsLayer.appendChild(s);
+        s.addEventListener('animationend', () => s.remove());
+      }
+    }
+
+    function showResult(html){
+      result.innerHTML = html;
+      result.style.display = "block";
+      popHearts(26);
+    }
+
+    yes.addEventListener("click", () => {
+      showResult(`
+        <div style="font-weight:900;font-size:20px;">OUIIIII 😭💘</div>
+        <div style="margin-top:8px;">
+          Bon… <em>mais wesh c’est qui Valentine</em> 🤨<br>
+          En tout cas moi, <strong>Daphné</strong>, j’accepte d’être TA Valentine 💕
+        </div>
+        <div class="badge">Réponse validée ✅</div>
+      `);
+      yes.textContent = "Oui (validé) 💍";
+      no.style.opacity = 0.45;
+      no.style.pointerEvents = "none";
+    });
+
+    no.addEventListener("click", () => {
+      showResult(`
+        <div style="font-weight:900;font-size:20px;">NON 😅</div>
+        <div style="margin-top:8px;">
+          Parce que… <em>mais wesh c’est qui Valentine</em> ???<br>
+      
+        </div>
+        <div class="badge">Décision (temporaire) 👀</div>
+      `);
+      no.textContent = "Non (décision) 😭";
+      yes.style.opacity = 0.6;
+    });
+
+    // Quelques cœurs au chargement
+    popHearts(10);
+  </script>
+</body>
+</html>
